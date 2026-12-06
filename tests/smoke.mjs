@@ -18,8 +18,8 @@ try{
  await page.getByRole('button',{name:'새로운 기록 남기기'}).click();
  await page.getByLabel('카페 이름').fill('오후의 숲');await page.getByLabel('함께한 메뉴').fill('플랫화이트');await page.getByLabel('기억하고 싶은 이야기').fill('창가에 앉아 쉬었던 오후.');await page.getByText('또 가고 싶은 곳이에요').click();await waitSaved();
  await page.locator('#photos').setInputFiles(fileURLToPath(new URL('./fixtures/rotated.jpg',import.meta.url)));await page.getByAltText('첨부 사진 1').evaluate(i=>i.decode());await waitSaved();
- // Reloading keeps the editor open with the draft; home also offers to resume it.
- await page.reload();assert.equal(await page.getByLabel('카페 이름').inputValue(),'오후의 숲');await page.getByRole('button',{name:'나의 기록',exact:true}).click();await page.getByRole('button',{name:/작성하던 기록/}).click();assert.equal(await page.getByLabel('카페 이름').inputValue(),'오후의 숲');assert(await page.locator('#revisit').isChecked());await page.getByAltText('첨부 사진 1').waitFor();
+ // Reloading keeps the editor open with the draft (tab bar hidden while writing); home also offers to resume it.
+ await page.reload();assert.equal(await page.getByLabel('카페 이름').inputValue(),'오후의 숲');assert.equal(await page.locator('.bottom-nav').count(),0);await page.getByRole('button',{name:'나의 기록으로 돌아가기'}).click();await page.getByRole('button',{name:/작성하던 기록/}).click();assert.equal(await page.getByLabel('카페 이름').inputValue(),'오후의 숲');assert(await page.locator('#revisit').isChecked());await page.getByAltText('첨부 사진 1').waitFor();
  await page.getByRole('button',{name:'기록 저장하기'}).click();await page.locator('.card').waitFor();await page.reload();await page.locator('.card').click();await page.locator('.detail-photos img').waitFor();assert(await page.locator('.detail-photos img').evaluate(i=>i.complete&&i.naturalWidth>0));await page.getByText('또 가고 싶은 곳',{exact:true}).waitFor();
  const state=await dump();assert.equal(state.length,1);assert.equal(state[0].revisit,true);assert.deepEqual(state[0].photos[0].image,[1200,1600,'image/jpeg']);assert.deepEqual(state[0].photos[0].thumb,[300,400,'image/jpeg']);
  // Editing returns to the record's detail page; the phone's back gesture returns home.

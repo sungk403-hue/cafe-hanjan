@@ -18,9 +18,9 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const RATING_TEXT = { 1: '아쉬웠어요', 2: '그저 그랬어요', 3: '괜찮았어요', 4: '좋았어요', 5: '최고의 한 잔' };
 const FILTERS = [
   { key: 'all', label: '전체', test: () => true },
-  { key: 'photo', label: '사진', test: (r) => r.photos.length > 0 },
-  { key: 'top', label: '★ 4점 이상', test: (r) => r.rating >= 4 },
-  { key: 'revisit', label: '또 갈 곳', test: (r) => r.revisit === true },
+  { key: 'photo', label: '사진', icon: 'images', test: (r) => r.photos.length > 0 },
+  { key: 'top', label: '4점 이상', icon: 'star', test: (r) => r.rating >= 4 },
+  { key: 'revisit', label: '또 갈 곳', icon: 'heart', test: (r) => r.revisit === true },
 ];
 const byDate = (a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt);
 const SORTS = {
@@ -30,20 +30,53 @@ const SORTS = {
   name: { label: '카페 이름순', compare: (a, b) => a.cafe.localeCompare(b.cafe, 'ko') || byDate(a, b) },
 };
 
+// Line icons from Lucide (ISC license, https://lucide.dev), all drawn with the same stroke.
 const ICONS = {
-  journal: '<path d="M6 4h10a3 3 0 0 1 3 3v13H9a3 3 0 0 1-3-3z"/><path d="M6 17a3 3 0 0 1 3-3h10M10 8h5"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
-  back: '<path d="M15 5l-7 7 7 7"/>',
-  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
-  close: '<path d="M6 6l12 12M18 6 6 18"/>',
-  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
-  upload: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
-  edit: '<path d="M5 19h4L19 9l-4-4L5 15z"/><path d="m13 7 4 4"/>',
+  journal: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  settings: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  back: '<path d="m15 18-6-6 6-6"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  images: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  edit: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+  coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  storage: '<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>',
+  phone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
 };
 const icon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+
+// The app's mark: a plain cup with a little steam, drawn with the same line as the icons.
+const LOGO = `<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M6.5 13.5h16v5.5a6.5 6.5 0 0 1-6.5 6.5h-3a6.5 6.5 0 0 1-6.5-6.5z"/><path d="M22.5 15.5h1.25a3.25 3.25 0 0 1 0 6.5H22"/><path d="M4.5 28.5h21"/><path d="M12 4.5c-1.4 1.5 1.4 2.9 0 4.6M17 4.5c-1.4 1.5 1.4 2.9 0 4.6"/></svg>`;
+const EMPTY_ART = `<svg class="empty-art" viewBox="0 0 120 96" aria-hidden="true" focusable="false"><ellipse class="art-paper" cx="60" cy="58" rx="46" ry="34"/><path d="M36 42h44v16a20 20 0 0 1-20 20h-4a20 20 0 0 1-20-20z"/><path d="M80 47h4.5a9 9 0 0 1 0 18H79"/><path d="M28 86h64"/><path d="M50 16c-3.5 4 3.5 7.5 0 12M60 12c-3.5 4 3.5 7.5 0 12M70 16c-3.5 4 3.5 7.5 0 12"/></svg>`;
+
+function stars(n, cls = '') {
+  const items = [1, 2, 3, 4, 5].map((i) => `<svg class="star${i <= n ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS.star}</svg>`).join('');
+  return `<span class="stars ${cls}" role="img" aria-label="별점 ${n}점">${items}</span>`;
+}
+
+// Decorative full stop after a title, but never after ? ! or an existing period.
+const titled = (text) => (/[?!.…~]$/.test(text.trim()) ? esc(text) : `${esc(text)}<span class="title-dot" aria-hidden="true">.</span>`);
+
+// The first sentence (or line) of a note, for text-only cards.
+function firstSentence(text) {
+  const line = text.trim().split(/\n+/)[0].trim();
+  const match = line.match(/^.+?[.!?。…~](?=\s|$)/);
+  const sentence = match ? match[0] : line;
+  return sentence.length > 90 ? `${sentence.slice(0, 88).trimEnd()}…` : sentence;
+}
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad = (n) => String(n).padStart(2, '0');
@@ -64,7 +97,6 @@ function longDate(s) {
   return `${y}년 ${m}월 ${d}일 ${weekday(s)}요일`;
 }
 const monthLabel = (key) => `${key.slice(0, 4)}년 ${Number(key.slice(5, 7))}월`;
-const starText = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 const cafeKey = (name) => name.trim().toLowerCase();
 const recordPath = (id) => `/record/${encodeURIComponent(id)}`;
 const editPath = (id) => `/edit/${encodeURIComponent(id)}`;
@@ -228,23 +260,32 @@ async function render(restoreScroll = false) {
 /* Layout                                                              */
 /* ------------------------------------------------------------------ */
 
-function navButton(key, label, iconName, active) {
+function navButton(key, label, iconName, active, cls = '') {
   const current = active === key;
-  return `<button type="button" data-nav="${key}" aria-label="${label}"${current ? ' class="active" aria-current="page"' : ''}>${icon(iconName)}<span>${label}</span></button>`;
+  return `<button type="button" data-nav="${key}" aria-label="${label}" class="${cls}${current ? ' active' : ''}"${current ? ' aria-current="page"' : ''}>${icon(iconName)}<span>${label}</span></button>`;
 }
 
-function shell(content, active = '') {
+// On phones the menu is a bottom tab bar (hidden while writing, so it never covers the fields);
+// on wide screens it moves into the top header. CSS shows only one of the two.
+function shell(content, active = '', { tabbar = true, page = '' } = {}) {
+  document.body.classList.toggle('no-tabbar', !tabbar);
   app.innerHTML = `
     <header class="header">
-      <a href="#/" class="brand" aria-label="카페 한 잔 홈"><span class="brand-icon" aria-hidden="true">☕</span>카페 한 잔<span class="brand-dot">.</span></a>
-      <span class="header-note">나의 작은 카페 일기</span>
+      <div class="header-inner">
+        <a href="#/" class="brand" aria-label="카페 한 잔 홈">${LOGO}<span>카페 한 잔</span></a>
+        <nav class="top-nav" aria-label="주 메뉴">
+          ${navButton('home', '나의 기록', 'journal', active, 'nav-link')}
+          ${navButton('settings', '설정', 'settings', active, 'nav-link')}
+          <button type="button" class="primary nav-new" data-nav="new" aria-label="기록 남기기">${icon('plus')}<span>기록 남기기</span></button>
+        </nav>
+      </div>
     </header>
-    <main id="main">${content}</main>
-    <nav class="bottom-nav" aria-label="주 메뉴">
+    <main id="main" class="page-${page}">${content}</main>
+    ${tabbar ? `<nav class="bottom-nav" aria-label="주 메뉴">
       ${navButton('home', '나의 기록', 'journal', active)}
       <button type="button" class="new-nav" data-nav="new" aria-label="기록 남기기"><span class="new-nav-icon">${icon('plus')}</span><span>기록 남기기</span></button>
       ${navButton('settings', '설정', 'settings', active)}
-    </nav>`;
+    </nav>` : ''}`;
   $('.brand').onclick = (e) => {
     e.preventDefault();
     navigate('/');
@@ -303,65 +344,71 @@ async function loadHome() {
   return { records, draft, overdue: Date.now() - (lastBackup || firstUse) > 30 * DAY };
 }
 
-function summarize(records) {
-  const visits = new Map();
-  for (const r of records) {
-    const key = cafeKey(r.cafe);
-    const entry = visits.get(key) || { name: r.cafe.trim(), count: 0 };
-    entry.count += 1;
-    visits.set(key, entry);
-  }
-  let favorite = null;
-  for (const entry of visits.values()) if (entry.count >= 2 && (!favorite || entry.count > favorite.count)) favorite = entry;
+// One short line instead of stat tiles, e.g. "12월 · 카페 2곳 · 2잔 · 모두 5잔".
+function summaryLine(records) {
   const month = today().slice(0, 7);
-  const average = records.length ? (records.reduce((sum, r) => sum + r.rating, 0) / records.length).toFixed(1) : '-';
-  return { cafes: visits.size, thisMonth: records.filter((r) => r.date.startsWith(month)).length, average, favorite };
+  const mine = records.filter((r) => r.date.startsWith(month));
+  const label = `${Number(month.slice(5))}월`;
+  const parts = mine.length ? [label, `카페 ${new Set(mine.map((r) => cafeKey(r.cafe))).size}곳`, `${mine.length}잔`] : [`${label}은 아직 기록 전`];
+  if (records.length !== mine.length) parts.push(`모두 ${records.length}잔`);
+  return parts.join(' · ');
+}
+
+let chipObserver = null;
+
+// Filter chips scroll sideways; an edge fades while there is more to see in that direction.
+function watchChipFade() {
+  chipObserver?.disconnect();
+  const wrap = $('#chips-wrap');
+  if (!wrap) return;
+  const chips = $('.chips', wrap);
+  const update = () => {
+    const max = chips.scrollWidth - chips.clientWidth;
+    wrap.classList.toggle('fade-start', chips.scrollLeft > 2);
+    wrap.classList.toggle('fade-end', chips.scrollLeft < max - 2);
+  };
+  chips.addEventListener('scroll', update, { passive: true });
+  if ('ResizeObserver' in window) {
+    chipObserver = new ResizeObserver(update);
+    chipObserver.observe(chips);
+  }
+  update();
 }
 
 function renderHome({ records, draft, overdue }) {
   view = 'home';
   state.records = records;
-  const stats = summarize(records);
   const hasRecords = records.length > 0;
-  const chips = FILTERS.map(({ key, label, test }) => {
+  const chips = FILTERS.map(({ key, label, icon: iconName, test }) => {
     const count = key === 'all' ? records.length : records.filter(test).length;
-    return `<button type="button" class="chip" data-filter="${key}" aria-pressed="${state.filter === key}">${label}<span class="chip-count">${count}</span></button>`;
+    return `<button type="button" class="chip" data-filter="${key}" aria-pressed="${state.filter === key}">${iconName ? icon(iconName) : ''}${label}<span class="chip-count">${count}</span></button>`;
   }).join('');
   const sortOptions = Object.entries(SORTS)
     .map(([key, { label }]) => `<option value="${key}"${state.sort === key ? ' selected' : ''}>${label}</option>`)
     .join('');
 
   shell(
-    `<section class="intro">
-      <div class="eyebrow">MY COFFEE JOURNAL</div>
-      <h1>한 잔의 커피,<br>하루의 작은 쉼표<span>.</span></h1>
-      <p>머물렀던 공간과 좋아했던 맛을 모아보세요.</p>
-      <button class="primary" id="new-record" type="button">${icon('plus')}새로운 기록 남기기</button>
-      <div class="intro-art" aria-hidden="true"><div class="steam">〰</div><div class="coffee-cup"></div><div class="saucer"></div><span class="art-caption">a little pause, a lovely day</span></div>
-    </section>
-    ${draft ? `<button id="resume" class="notice draft-notice" type="button"><span>${icon('edit')}작성하던 기록이 있어요${draft.cafe.trim() ? ` · ${esc(draft.cafe.trim())}` : ''}</span><strong>이어서 쓰기 →</strong></button>` : ''}
-    ${overdue ? `<button id="backup-reminder" class="notice" type="button"><span>${icon('download')}마지막 백업 후 30일이 지났어요. 소중한 기록을 백업해 주세요.</span><strong>백업하기 →</strong></button>` : ''}
-    <section class="journal" aria-labelledby="journal-title">
-      <div class="section-title"><h2 id="journal-title">나의 카페 기록 <span>${records.length}</span></h2></div>
-      ${hasRecords ? `
-      <dl class="stats">
-        <div><dt>방문한 카페</dt><dd>${stats.cafes}<small>곳</small></dd></div>
-        <div><dt>이번 달</dt><dd>${stats.thisMonth}<small>잔</small></dd></div>
-        <div><dt>평균 별점</dt><dd>${stats.average}</dd></div>
-      </dl>
-      ${stats.favorite ? `<p class="favorite">가장 자주 찾은 곳은 <strong>${esc(stats.favorite.name)}</strong> · ${stats.favorite.count}번 방문했어요</p>` : ''}
-      <label class="search">${icon('search')}<input type="search" id="search" placeholder="카페, 메뉴, 이야기 검색" aria-label="기록 검색" value="${esc(state.term)}" enterkeyhint="search"></label>
-      <div class="filter-row">
-        <div class="chips" role="group" aria-label="기록 필터">${chips}</div>
-        <label class="sort"><span class="sr-only">정렬</span><select id="sort" aria-label="기록 정렬">${sortOptions}</select></label>
+    `<div class="home-head">
+      <section class="hero${hasRecords ? '' : ' hero-empty'}">
+        <h1>${titled('한 잔의 커피, 하루의 작은 쉼표')}</h1>
+        ${hasRecords ? `<p class="summary">${icon('coffee')}<span>${summaryLine(records)}</span></p>` : ''}
+      </section>
+      ${hasRecords ? `<div class="toolbar">
+        <label class="search">${icon('search')}<input type="search" id="search" placeholder="카페, 메뉴, 이야기 검색" aria-label="기록 검색" value="${esc(state.term)}" enterkeyhint="search"></label>
+        <label class="sort"><span class="sr-only">정렬</span><select id="sort" aria-label="기록 정렬">${sortOptions}</select>${icon('chevron')}</label>
       </div>` : ''}
+    </div>
+    ${draft ? `<button id="resume" class="notice" type="button">${icon('edit')}<span class="notice-text">작성하던 기록이 있어요${draft.cafe.trim() ? ` · ${esc(draft.cafe.trim())}` : ''}</span><strong>이어서 쓰기${icon('arrow')}</strong></button>` : ''}
+    ${overdue ? `<button id="backup-reminder" class="notice" type="button">${icon('download')}<span class="notice-text">마지막 백업 후 30일이 지났어요</span><strong>백업하기${icon('arrow')}</strong></button>` : ''}
+    ${hasRecords ? `<div class="chips-wrap" id="chips-wrap"><div class="chips" role="group" aria-label="기록 필터">${chips}</div></div>` : ''}
+    <section class="journal" aria-label="나의 카페 기록">
       <div id="cards" class="cards"></div>
     </section>
-    <footer>커피의 향은 사라져도, 기억은 여기에.</footer>`,
+    ${hasRecords ? '<footer class="home-foot">커피의 향은 사라져도, 기억은 여기에.</footer>' : ''}`,
     'home',
+    { page: 'home' },
   );
 
-  $('#new-record').onclick = () => navigate('/new');
   if ($('#resume')) $('#resume').onclick = () => navigate('/new');
   if ($('#backup-reminder')) $('#backup-reminder').onclick = () => navigate('/settings');
   if (hasRecords) {
@@ -381,24 +428,45 @@ function renderHome({ records, draft, overdue }) {
           renderCards();
         }),
     );
+    watchChipFade();
   }
   renderCards();
 }
 
+function cardMeta(r) {
+  return `<div class="card-meta"><time datetime="${esc(r.date)}">${esc(shortDate(r.date))}</time>${stars(r.rating)}</div>`;
+}
+
+const heartBadge = (r) => (r.revisit ? `<span class="card-heart" title="또 가고 싶은 곳">${icon('heart', 'filled')}<span class="sr-only">또 가고 싶은 곳</span></span>` : '');
+const menuLine = (r) => (r.menu.trim() ? `<p class="card-menu">${esc(r.menu)}</p>` : '');
+
 function cardHtml(r) {
-  const cover = r.photos[0]
-    ? `<img src="${imageURL(r.photos[0].thumbnail)}" alt="" loading="lazy" decoding="async" width="400" height="280">`
-    : '<div class="placeholder-cup" aria-hidden="true">☕</div>';
-  return `<a class="card" href="#${recordPath(r.id)}" data-id="${esc(r.id)}">
-    <div class="card-photo">${cover}
-      ${r.photos.length > 1 ? `<span class="photo-count">${icon('camera')}${r.photos.length}</span>` : ''}
-      ${r.revisit ? `<span class="card-heart" title="또 가고 싶은 곳">${icon('heart', 'filled')}<span class="sr-only">또 가고 싶은 곳</span></span>` : ''}
-    </div>
-    <div class="card-body">
-      <div class="card-meta"><time datetime="${esc(r.date)}">${esc(shortDate(r.date))}</time><span class="stars" role="img" aria-label="별점 ${r.rating}점">${starText(r.rating)}</span></div>
-      <h3>${esc(r.cafe)}</h3>
-      <p class="menu-text">${esc(r.menu || '커피 한 잔의 여유')}</p>
-      ${r.note.trim() ? `<p class="note-excerpt">${esc(r.note)}</p>` : ''}
+  const href = `#${recordPath(r.id)}`;
+  // A record with photos is a small printed photo; one without is a "text card" quoting its note.
+  if (r.photos[0]) {
+    return `<a class="card photo-card" href="${href}" data-id="${esc(r.id)}">
+      <div class="card-photo">
+        <img src="${imageURL(r.photos[0].thumbnail)}" alt="" loading="lazy" decoding="async" width="300" height="225">
+        ${r.photos.length > 1 ? `<span class="photo-count">${icon('images')}${r.photos.length}</span>` : ''}
+        ${heartBadge(r)}
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">${esc(r.cafe)}</h3>
+        ${cardMeta(r)}
+        ${menuLine(r)}
+      </div>
+    </a>`;
+  }
+  // Quote the note's first sentence; without a note, the menu takes its place (no quote mark).
+  const quote = r.note.trim() ? firstSentence(r.note) : '';
+  const lead = quote ? `<p class="card-quote">${esc(quote)}</p>` : r.menu.trim() ? `<p class="card-quote card-lead-menu">${esc(r.menu)}</p>` : '';
+  return `<a class="card text-card${lead ? '' : ' no-quote'}" href="${href}" data-id="${esc(r.id)}">
+    ${heartBadge(r)}
+    ${lead}
+    <div class="card-foot">
+      <h3 class="card-title">${esc(r.cafe)}</h3>
+      ${cardMeta(r)}
+      ${quote ? menuLine(r) : ''}
     </div>
   </a>`;
 }
@@ -417,10 +485,18 @@ function renderCards() {
 
   if (!list.length) {
     const none = state.records.length === 0;
-    container.innerHTML = `<div class="empty"><span aria-hidden="true">☕</span>
-      <h3>${none ? '첫 번째 쉼표를 남겨보세요' : '조건에 맞는 기록이 없어요'}</h3>
-      <p>${none ? '오늘의 카페와 커피 이야기를 기록해 보세요.' : '다른 검색어나 필터로 찾아보세요.'}</p>
-      ${none ? '' : '<button type="button" class="secondary" id="reset-filters">검색·필터 초기화</button>'}</div>`;
+    container.innerHTML = none
+      ? `<div class="empty">${EMPTY_ART}
+          <h2>첫 번째 쉼표를 남겨보세요</h2>
+          <p>머물렀던 공간과 좋아했던 맛을 한 장씩 모아보세요.</p>
+          <button class="primary" id="new-record" type="button">${icon('plus')}새로운 기록 남기기</button>
+        </div>`
+      : `<div class="empty empty-small">
+          <h2>조건에 맞는 기록이 없어요</h2>
+          <p>다른 검색어나 필터로 찾아보세요.</p>
+          <button type="button" class="secondary" id="reset-filters">검색·필터 초기화</button>
+        </div>`;
+    if ($('#new-record')) $('#new-record').onclick = () => navigate('/new');
     if ($('#reset-filters'))
       $('#reset-filters').onclick = () => {
         state.term = '';
@@ -438,7 +514,7 @@ function renderCards() {
       let heading = '';
       if (state.sort === 'date' && r.date.slice(0, 7) !== month) {
         month = r.date.slice(0, 7);
-        heading = `<h3 class="month-label">${monthLabel(month)}</h3>`;
+        heading = `<h2 class="month-label">${monthLabel(month)}</h2>`;
       }
       return heading + cardHtml(r);
     })
@@ -467,27 +543,31 @@ function renderDetail(r) {
   const single = r.photos.length === 1;
 
   shell(
-    `<button class="back" id="back" type="button" aria-label="나의 기록으로 돌아가기">${icon('back')}나의 기록</button>
+    `<div class="page-top"><button class="back" id="back" type="button" aria-label="나의 기록으로 돌아가기">${icon('back')}나의 기록</button></div>
     <article class="detail">
-      <div class="eyebrow">A MOMENT TO SAVOR</div>
-      <h1>${esc(r.cafe)}</h1>
-      <div class="detail-meta">
-        <time datetime="${esc(r.date)}">${esc(longDate(r.date))}</time>
-        <span class="stars" role="img" aria-label="별점 ${r.rating}점">${starText(r.rating)}</span>
-      </div>
-      <div class="tags">
-        <span class="tag">${visits.length > 1 ? `${nth}번째 방문 · 총 ${visits.length}번` : '첫 방문'}</span>
-        ${r.revisit ? `<span class="tag tag-heart">${icon('heart', 'filled')}또 가고 싶은 곳</span>` : ''}
-      </div>
       ${r.photos.length ? `
       <div class="gallery">
         <div class="detail-photos${single ? ' single' : ''}" id="gallery">${r.photos.map((p, i) => `<img src="${imageURL(p.image)}" alt="${esc(r.cafe)} 사진 ${i + 1}" decoding="async">`).join('')}</div>
         ${single ? '' : `<span class="gallery-count" id="gallery-count" aria-hidden="true">1 / ${r.photos.length}</span>`}
       </div>` : ''}
-      <section class="detail-section"><h2>함께한 메뉴</h2><p class="detail-menu">${esc(r.menu || '기록하지 않았어요')}</p></section>
-      ${r.note.trim() ? `<section class="detail-section"><h2>기억하고 싶은 이야기</h2><p class="full-note">${esc(r.note)}</p></section>` : ''}
-      <div class="actions"><button class="primary" id="edit" type="button">${icon('edit')}기록 수정</button><button class="danger" id="delete" type="button">기록 삭제</button></div>
+      <header class="detail-head">
+        <time class="detail-date" datetime="${esc(r.date)}">${esc(longDate(r.date))}</time>
+        <h1>${esc(r.cafe)}</h1>
+        ${r.revisit ? `<div class="tags"><span class="tag">${icon('heart', 'filled')}<span>또 가고 싶은 곳</span></span></div>` : ''}
+      </header>
+      <dl class="receipt">
+        <div><dt>함께한 메뉴</dt><dd class="detail-menu${r.menu.trim() ? '' : ' empty-value'}">${esc(r.menu.trim() || '기록하지 않았어요')}</dd></div>
+        <div><dt>별점</dt><dd class="receipt-rating">${stars(r.rating)}<span>${RATING_TEXT[r.rating] || ''}</span></dd></div>
+        <div><dt>방문</dt><dd>${visits.length > 1 ? `${nth}번째 방문 · 총 ${visits.length}번` : '첫 방문'}</dd></div>
+      </dl>
+      ${r.note.trim() ? `<section class="detail-note"><h2 class="sr-only">기억하고 싶은 이야기</h2><p class="full-note">${esc(r.note)}</p></section>` : ''}
+      <div class="detail-actions">
+        <button class="secondary" id="edit" type="button">${icon('edit')}기록 수정</button>
+        <button class="text-danger" id="delete" type="button">${icon('trash')}기록 삭제</button>
+      </div>
     </article>`,
+    '',
+    { page: 'detail' },
   );
 
   $('#back').onclick = () => goBackOr('/');
@@ -534,6 +614,8 @@ function isChanged(a, b) {
   return fields.some((k) => a[k] !== b[k]) || Boolean(a.revisit) !== Boolean(b.revisit) || a.photos.map((p) => p.id).join() !== b.photos.map((p) => p.id).join();
 }
 
+const dateText = (s) => (isDate(s) ? longDate(s) : '날짜를 골라 주세요');
+
 function renderEditor(record, savedDraft) {
   if (savedDraft && record && savedDraft.id !== record.id) toast('작성 중인 임시 기록이 있어요. 먼저 저장하거나 지워 주세요.');
   // Only one draft exists. It wins over the saved record, so unsaved edits are never lost.
@@ -552,16 +634,15 @@ function renderEditor(record, savedDraft) {
   const ratingInputs = [1, 2, 3, 4, 5]
     .map(
       (n) =>
-        `<input type="radio" class="sr-only" name="rating" id="rating-${n}" value="${n}"${editing.rating === n ? ' checked' : ''}><label for="rating-${n}"${n <= editing.rating ? ' class="on"' : ''}><span aria-hidden="true">★</span><span class="sr-only">${n}점</span></label>`,
+        `<input type="radio" class="sr-only" name="rating" id="rating-${n}" value="${n}"${editing.rating === n ? ' checked' : ''}><label for="rating-${n}"${n <= editing.rating ? ' class="on"' : ''}>${icon('star')}<span class="sr-only">${n}점</span></label>`,
     )
     .join('');
 
   shell(
-    `<button class="back" id="editor-back" type="button" aria-label="${isEdit ? '기록으로 돌아가기' : '나의 기록으로 돌아가기'}">${icon('back')}${isEdit ? '기록으로 돌아가기' : '나의 기록'}</button>
+    `<div class="page-top"><button class="back" id="editor-back" type="button" aria-label="${isEdit ? '기록으로 돌아가기' : '나의 기록으로 돌아가기'}">${icon('back')}${isEdit ? '기록으로 돌아가기' : '나의 기록'}</button></div>
     <section class="editor">
-      <div class="eyebrow">COLLECT YOUR MOMENTS</div>
-      <h1>${isEdit ? '기억을 다듬는 시간' : '오늘은 어떤 한 잔이었나요?'}<span>.</span></h1>
-      <p class="muted" id="draft-status" role="status">작성하면 이 기기에 자동으로 임시 저장돼요.</p>
+      <h1 class="page-title">${titled(isEdit ? '기억을 다듬는 시간' : '오늘은 어떤 한 잔이었나요?')}</h1>
+      <p class="status-line" id="draft-status" role="status">작성하면 이 기기에 자동으로 임시 저장돼요.</p>
       <form id="record-form">
         <div class="field">
           <label for="cafe">카페 이름 <span class="required" aria-hidden="true">*</span></label>
@@ -570,7 +651,10 @@ function renderEditor(record, savedDraft) {
         </div>
         <div class="field">
           <label for="date">방문한 날</label>
-          <input id="date" name="date" type="date" required max="${today()}" value="${esc(editing.date)}">
+          <div class="date-field">
+            ${icon('calendar')}<span id="date-display" aria-hidden="true">${esc(dateText(editing.date))}</span>${icon('chevron', 'date-chevron')}
+            <input id="date" name="date" type="date" required max="${today()}" value="${esc(editing.date)}">
+          </div>
         </div>
         <fieldset class="field rating-field">
           <legend>오늘의 별점</legend>
@@ -590,26 +674,30 @@ function renderEditor(record, savedDraft) {
           <div id="photo-previews" class="photo-previews"></div>
           <label class="photo-picker" for="photos">${icon('camera')}<span>사진 추가하기</span><small>아이폰 HEIC · JPG · PNG</small></label>
           <input id="photos" type="file" accept="image/*,.heic,.heif" multiple class="sr-only">
-          <p class="muted photo-hint">첫 번째 사진이 대표 사진이 돼요. 긴 변 1600px 이하로 줄여 이 기기에만 저장해요.</p>
+          <p class="hint photo-hint">첫 번째 사진이 대표 사진이 돼요. 긴 변 1600px 이하로 줄여 이 기기에만 저장해요.</p>
         </div>
         <label class="toggle">
           <input type="checkbox" id="revisit" name="revisit"${editing.revisit ? ' checked' : ''}>
           <span class="toggle-track" aria-hidden="true"></span>
           <span class="toggle-label">${icon('heart')}또 가고 싶은 곳이에요</span>
         </label>
-        <div class="actions">
-          <button class="primary" id="save" type="submit">기록 저장하기</button>
-          <button class="secondary" id="discard" type="button">${isEdit ? '수정 취소' : '임시 기록 지우기'}</button>
+        <div class="save-bar">
+          <div class="save-bar-inner">
+            <button class="secondary" id="discard" type="button">${isEdit ? '수정 취소' : '임시 기록 지우기'}</button>
+            <button class="primary" id="save" type="submit">${icon('check')}기록 저장하기</button>
+          </div>
         </div>
       </form>
     </section>`,
     'new',
+    { tabbar: false, page: 'editor' },
   );
 
   const form = $('#record-form');
   form.addEventListener('input', (e) => {
     if (e.target.id === 'photos') return;
     if (e.target.id === 'note') $('#note-count').textContent = `${e.target.value.length.toLocaleString()} / ${MAX_NOTE.toLocaleString()}`;
+    if (e.target.id === 'date') $('#date-display').textContent = dateText(e.target.value);
     if (e.target.name === 'rating') updateStars();
     // Text fields are saved shortly after typing pauses; choices are saved at once.
     if (e.target.matches('input[type=text], input:not([type]), input[type=search], textarea')) scheduleAutosave();
@@ -617,7 +705,16 @@ function renderEditor(record, savedDraft) {
   });
   form.addEventListener('change', (e) => {
     if (e.target.id === 'photos') return;
-    if (e.target.matches('input[type=date]')) autosave();
+    if (e.target.matches('input[type=date]')) {
+      $('#date-display').textContent = dateText(e.target.value);
+      autosave();
+    }
+  });
+  // The native date input sits invisibly over the styled field; open its picker on any click.
+  $('#date').addEventListener('click', (e) => {
+    try {
+      e.currentTarget.showPicker?.();
+    } catch {}
   });
   form.onsubmit = save;
   $('#photos').onchange = attachPhotos;
@@ -827,49 +924,62 @@ function renderSettings({ lastBackup, count, photos, registration, estimate }) {
     : registration?.active
       ? '✓ 오프라인 사용 준비가 완료됐어요.'
       : '온라인에서 앱을 다시 열어 오프라인 준비를 완료해 주세요.';
+  const usage = estimate ? formatBytes(estimate.usage) : '-';
+  const fold = (iconName, title, note, body) => `<details class="fold">
+      <summary>${icon(iconName)}<span class="fold-title">${title}</span>${note ? `<small>${note}</small>` : ''}${icon('chevron', 'chev')}</summary>
+      <div class="fold-body">${body}</div>
+    </details>`;
 
   shell(
-    `<button class="back" id="settings-back" type="button" aria-label="나의 기록으로 돌아가기">${icon('back')}나의 기록</button>
+    `<div class="page-top"><button class="back" id="settings-back" type="button" aria-label="나의 기록으로 돌아가기">${icon('back')}나의 기록</button></div>
     <section class="settings-page">
-      <div class="eyebrow">KEEP YOUR MEMORIES</div>
-      <h1>소중한 기록을 오래도록<span>.</span></h1>
-      <p class="muted">나만의 카페 일기를 안전하게 간직해요.</p>
+      <h1 class="page-title">${titled('소중한 기록을 오래도록')}</h1>
+      <p class="lead">기록은 이 기기에만 있어요. 한 달에 한 번 백업해 두세요.</p>
 
-      <div class="settings-box">
-        <h2>기록과 백업</h2>
-        <p>데이터는 이 기기에만 저장되며 PC나 다른 기기와 동기화되지 않아요. 사진과 임시 작성 내용을 포함한 모든 기록을 파일 하나로 백업할 수 있어요. 기기를 바꾸기 전에도 꼭 백업해 주세요.</p>
+      <div class="panel backup-panel">
         <div class="backup-info"><span>마지막 백업</span><strong id="last-backup">${lastBackup ? new Date(lastBackup).toLocaleDateString('ko-KR') : '아직 백업하지 않았어요'}</strong></div>
         <div class="backup-buttons">
           <button class="primary" id="export" type="button">${icon('download')}백업 내보내기</button>
           <label class="secondary import-label" for="import">${icon('upload')}백업 가져오기</label>
           <input class="sr-only" id="import" type="file" accept=".json,application/json">
         </div>
-        <p class="muted" id="backup-status" role="status">같은 기록은 중복 없이 합치고, 더 최근에 수정한 내용을 유지해요.</p>
-        <p class="muted">백업 파일에는 사진과 기록이 포함돼요. 개인 공간에 보관하고 다운로드가 끝났는지 확인해 주세요.</p>
+        <p class="status-line" id="backup-status" role="status">같은 기록은 중복 없이 합쳐요.</p>
       </div>
 
-      <div class="settings-box">
-        <h2>이 기기의 저장소</h2>
-        <div class="storage-grid">
-          <div><span>기록</span><strong>${count}개</strong></div>
-          <div><span>사진</span><strong>${photos}장</strong></div>
-          <div><span>사용 중</span><strong>${estimate ? formatBytes(estimate.usage) : '-'}</strong></div>
-        </div>
-        <p>${persisted ? '✓ 영구 저장이 허용되어 있어요.' : '영구 저장을 요청했어요. 허용 여부는 브라우저가 결정해요.'}</p>
-        <p class="muted">Safari 데이터 삭제, 앱 삭제 또는 저장 공간 정리로 기록이 사라질 수 있어요. 30일마다 백업해 주세요. 브라우저와 홈 화면 앱의 저장소가 다를 수 있으니 이동 전 백업을 권해요.</p>
-      </div>
-
-      <div class="settings-box">
-        <h2>아이폰에 설치하기</h2>
-        ${standalone
+      ${fold(
+        'info',
+        '백업은 이렇게 동작해요',
+        '',
+        `<p>데이터는 이 기기에만 저장되며 PC나 다른 기기와 동기화되지 않아요. 사진과 임시 작성 내용을 포함한 모든 기록을 파일 하나로 백업할 수 있어요. 기기를 바꾸기 전에도 꼭 백업해 주세요.</p>
+         <p>가져올 때 같은 기록은 중복 없이 합치고, 더 최근에 수정한 내용을 유지해요.</p>
+         <p>백업 파일에는 사진과 기록이 포함돼요. 개인 공간에 보관하고 다운로드가 끝났는지 확인해 주세요.</p>`,
+      )}
+      ${fold(
+        'storage',
+        '이 기기의 저장소',
+        `${count}개 · ${usage}`,
+        `<dl class="storage-grid">
+           <div><dt>기록</dt><dd>${count}개</dd></div>
+           <div><dt>사진</dt><dd>${photos}장</dd></div>
+           <div><dt>사용 중</dt><dd>${usage}</dd></div>
+         </dl>
+         <p>${persisted ? '✓ 영구 저장이 허용되어 있어요.' : '영구 저장을 요청했어요. 허용 여부는 브라우저가 결정해요.'}</p>
+         <p>Safari 데이터 삭제, 앱 삭제 또는 저장 공간 정리로 기록이 사라질 수 있어요. 브라우저와 홈 화면 앱의 저장소가 다를 수 있으니 옮기기 전에 백업해 주세요.</p>`,
+      )}
+      ${fold(
+        'phone',
+        '아이폰에 설치하기',
+        standalone ? '설치됨' : '',
+        `${standalone
           ? '<p>✓ 홈 화면 앱으로 실행 중이에요.</p>'
-          : `<ol><li>Safari에서 이 앱의 HTTPS 주소를 열어 주세요.</li><li>공유 버튼 <strong>↥</strong>을 눌러 <strong>홈 화면에 추가</strong>를 선택하세요.</li><li>‘카페 한 잔’을 홈 화면에서 앱처럼 열 수 있어요.</li></ol>
-             <p>처음 한 번 온라인으로 연 뒤 준비가 완료되면 오프라인에서도 사용할 수 있어요.</p>`}
-        <p id="offline-status" class="muted">${offline}</p>
-      </div>
-      <p class="settings-signature">카페 한 잔 · 나의 작은 카페 일기</p>
+          : `<ol><li>Safari에서 이 앱의 주소를 열어 주세요.</li><li>공유 버튼 <span class="inline-ico">${icon('share')}</span>을 눌러 <strong>홈 화면에 추가</strong>를 고르세요.</li><li>홈 화면에서 ‘카페 한 잔’을 앱처럼 열 수 있어요.</li></ol>
+             <p>처음 한 번 온라인으로 연 뒤에는 오프라인에서도 쓸 수 있어요.</p>`}
+         <p id="offline-status" class="status-line">${offline}</p>`,
+      )}
+      <p class="settings-signature">${LOGO}카페 한 잔 · 나의 작은 카페 일기</p>
     </section>`,
     'settings',
+    { page: 'settings' },
   );
   $('#settings-back').onclick = () => goBackOr('/');
   $('#export').onclick = doExport;
