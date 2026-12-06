@@ -105,7 +105,8 @@ a { color: inherit; }
 label:has(+ input:focus-visible),
 .star-input input:focus-visible + label,
 .toggle input:focus-visible + .toggle-track { outline: 3px solid var(--focus); outline-offset: 3px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* !important: visually-hidden inputs must not pick up `.field input { width: 100% }`. */
+.sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; border: 0 !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ico { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ico.filled { fill: currentColor; }
 
@@ -365,6 +366,7 @@ textarea { resize: vertical; }
 .backup-info strong { font-weight: 600; }
 .backup-buttons { display: flex; gap: 12px; }
 .backup-buttons > *:not(input) { flex: 1; font-size: 14px; padding: 14px 10px; cursor: pointer; }
+.import-label.is-busy { opacity: 0.5; cursor: wait; pointer-events: none; }
 .storage-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
 .storage-grid > div { padding: 12px 14px; border-radius: 8px; background: var(--surface-2); }
 .storage-grid span { display: block; font-size: 12px; color: var(--muted); }

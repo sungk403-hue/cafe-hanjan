@@ -876,10 +876,17 @@ function renderSettings({ lastBackup, count, photos, registration, estimate }) {
   $('#import').onchange = doImport;
 }
 
+// While a backup export/import runs, both buttons are locked so a second action is never silently dropped.
+function setBackupBusy(busy) {
+  backupBusy = busy;
+  if ($('#export')) $('#export').disabled = busy;
+  if ($('#import')) $('#import').disabled = busy;
+  if ($('.import-label')) $('.import-label').classList.toggle('is-busy', busy);
+}
+
 async function doExport() {
   if (backupBusy) return;
-  backupBusy = true;
-  $('#export').disabled = true;
+  setBackupBusy(true);
   const status = $('#backup-status');
   status.textContent = '사진을 포함해 백업을 만들고 있어요…';
   let url;
@@ -901,8 +908,7 @@ async function doExport() {
     fail(e);
     status.textContent = '백업에 실패했어요. 다시 시도해 주세요.';
   } finally {
-    backupBusy = false;
-    if ($('#export')) $('#export').disabled = false;
+    setBackupBusy(false);
     if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }
@@ -910,10 +916,13 @@ async function doExport() {
 async function doImport(e) {
   const file = e.target.files[0];
   e.target.value = '';
-  if (!file || backupBusy) return;
-  backupBusy = true;
+  if (!file) return;
+  if (backupBusy) {
+    toast('진행 중인 백업 작업이 끝난 뒤 다시 가져와 주세요.');
+    return;
+  }
+  setBackupBusy(true);
   const status = $('#backup-status');
-  $('#export').disabled = true;
   status.textContent = '백업 파일과 사진을 확인하고 있어요…';
   try {
     const backup = await parseBackup(file);
@@ -927,8 +936,7 @@ async function doImport(e) {
     fail(err);
     status.textContent = '가져오지 못했어요. 기존 기록은 변경하지 않았어요.';
   } finally {
-    backupBusy = false;
-    if ($('#export')) $('#export').disabled = false;
+    setBackupBusy(false);
   }
 }
 
