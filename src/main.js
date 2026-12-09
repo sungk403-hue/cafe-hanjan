@@ -1,4 +1,5 @@
 import './style.css';
+import coverPhoto from './images/coffee-journal.webp';
 import * as db from './db.js';
 import { processPhoto } from './photos.js';
 import { exportBackup, parseBackup } from './backup.js';
@@ -57,8 +58,8 @@ const ICONS = {
 };
 const icon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 
-// The logo is a wordmark only.
-const WORDMARK = '<span class="wordmark">카페 한 잔</span>';
+// Pair the wordmark with the cup mark used on the cover.
+const WORDMARK = `<span class="brand-cup" aria-hidden="true"></span><span class="wordmark">카페 한 잔</span>`;
 
 function stars(n, cls = '') {
   const items = [1, 2, 3, 4, 5].map((i) => `<svg class="star${i <= n ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS.star}</svg>`).join('');
@@ -380,12 +381,13 @@ async function loadHome() {
 function statsStrip(records) {
   const month = today().slice(0, 7);
   const stats = [
-    ['TOTAL', records.length, '모든 기록'],
-    ['CAFES', new Set(records.map((r) => cafeKey(r.cafe))).size, '다녀온 카페'],
-    [EN_MONTHS[Number(month.slice(5)) - 1], records.filter((r) => r.date.startsWith(month)).length, '이번 달 기록'],
-    ['AGAIN', records.filter((r) => r.revisit).length, '또 갈 곳'],
+    ['모든 기록', records.length],
+    ['다녀온 카페', new Set(records.map((r) => cafeKey(r.cafe))).size],
+    ['이번 달 기록', records.filter((r) => r.date.startsWith(month)).length],
+    ['또 갈 곳', records.filter((r) => r.revisit).length],
   ];
-  return `<dl class="stats">${stats.map(([label, n, title]) => `<div><dt>${label}<span class="sr-only"> ${title}</span></dt><dd>${pad3(n)}</dd></div>`).join('')}</dl>`;
+  return `<dl class="stats">${stats.map(([label, n]) => `<div><dt>${label}</dt><dd>${n}</dd></div>`).join('')}</dl>`;
+
 }
 
 let chipObserver = null;
@@ -428,9 +430,8 @@ function renderHome({ records, draft, overdue }) {
 
   shell(
     hasRecords
-      ? `<section class="hero">
-          <p class="kicker"><span>VOL. ${year}</span><span>${pad3(records.length)} CUPS</span></p>
-          <h1 class="headline">MY CUPS. <br class="br-m">${year}</h1>
+      ? `<section class="archive-heading">
+          <h1 class="headline">나의 카페 기록</h1>
           ${statsStrip(records)}
         </section>
         ${notices ? `<div class="notices">${notices}</div>` : ''}
@@ -442,7 +443,7 @@ function renderHome({ records, draft, overdue }) {
           </div>
         </div>
         <section class="journal" aria-label="나의 카페 기록"><div id="cards" class="cards"></div></section>
-        <footer class="colophon"><span>카페 한 잔</span><span>VOL. ${year}</span><span>END.</span></footer>`
+        <footer class="colophon"><span>카페 한 잔</span><span>VOL. ${year}</span></footer>`
       : `${notices ? `<div class="notices">${notices}</div>` : ''}
         <section class="journal journal-empty" aria-label="나의 카페 기록"><div id="cards" class="cards"></div></section>`,
     'home',
@@ -524,13 +525,21 @@ function renderCards() {
   if (!list.length) {
     const none = state.records.length === 0;
     container.innerHTML = none
-      ? `<div class="empty">
-          <p class="kicker"><span>MY CUPS. ${today().slice(0, 4)}</span><span>No.000</span></p>
-          <h1 class="headline">아직 한 잔도<br>없음.</h1>
-          <button class="primary big" id="new-record" type="button">${icon('plus')}첫 잔 기록하기</button>
-        </div>`
+      ? `<div class="journal-cover">
+          <div class="cover-photo"><img src="${coverPhoto}" alt="" fetchpriority="high" width="1400" height="933"></div>
+          <div class="cover-type">
+            <p class="cover-label" lang="en">CAFÉ JOURNAL</p>
+            <h1 class="headline">오늘의 한 잔을<br>기록해요.</h1>
+            <p class="cover-description">다녀온 카페와 마신 커피를<br>사진과 글로 남겨보세요.</p>
+            <button class="primary" id="new-record" type="button">${icon('plus')}첫 잔 기록하기</button>
+          </div>
+        </div>
+        <section class="collection-summary">
+          <h2>나의 카페 기록</h2>
+          ${statsStrip(state.records)}
+        </section>`
       : `<div class="empty empty-small">
-          <h2>맞는 기록 없음.</h2>
+          <h2>찾으시는 기록이 없어요</h2>
           <p>다른 검색어나 필터로 찾아보세요.</p>
           <button type="button" class="secondary" id="reset-filters">검색·필터 초기화</button>
         </div>`;
@@ -712,36 +721,36 @@ function renderEditor(record, savedDraft) {
     `<div class="page-top"><button class="back" id="editor-back" type="button" aria-label="${isEdit ? '기록으로 돌아가기' : '나의 기록으로 돌아가기'}">${icon('back')}${isEdit ? '기록으로 돌아가기' : '나의 기록'}</button></div>
     <section class="editor">
       <p class="kicker"><span>${isEdit ? 'EDIT' : 'NEW CUP'}</span><span>${today().replaceAll('-', '.')}</span></p>
-      <h1 class="page-title">${isEdit ? '고쳐 쓰기.' : '오늘의 한 잔.'}</h1>
+      <h1 class="page-title">${isEdit ? '고쳐 쓰기.' : '오늘의 한 잔'}</h1>
       <p class="status-line" id="draft-status" role="status">쓰는 동안 이 기기에 자동 임시 저장.</p>
       <form id="record-form">
         <div class="field">
-          <label for="cafe"><span class="field-no" aria-hidden="true">01</span>카페 이름 <span class="required" aria-hidden="true">*</span></label>
+          <label for="cafe">카페 이름 <span class="required" aria-hidden="true">*</span></label>
           <input id="cafe" name="cafe" required maxlength="200" list="cafes" placeholder="카페 이름" value="${esc(editing.cafe)}" autocomplete="off" enterkeyhint="next">
           <datalist id="cafes">${[...names.values()].map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
         </div>
         <div class="field">
-          <label for="date"><span class="field-no" aria-hidden="true">02</span>방문한 날</label>
+          <label for="date">방문한 날</label>
           <div class="date-field">
             ${icon('calendar')}<span id="date-display" aria-hidden="true">${esc(dateText(editing.date))}</span>${icon('chevron', 'date-chevron')}
             <input id="date" name="date" type="date" required max="${today()}" value="${esc(editing.date)}">
           </div>
         </div>
         <fieldset class="field rating-field">
-          <legend><span class="field-no" aria-hidden="true">03</span>별점</legend>
+          <legend>별점</legend>
           <div class="star-input">${ratingInputs}<span class="rating-text" id="rating-text">${RATING_TEXT[editing.rating]}</span></div>
         </fieldset>
         <div class="field">
-          <label for="menu"><span class="field-no" aria-hidden="true">04</span>함께한 메뉴</label>
+          <label for="menu">함께한 메뉴</label>
           <input id="menu" name="menu" maxlength="500" placeholder="아이스 라테, 바스크 치즈케이크…" value="${esc(editing.menu)}" enterkeyhint="next">
         </div>
         <div class="field">
-          <label for="note"><span class="field-no" aria-hidden="true">05</span>기억하고 싶은 이야기</label>
+          <label for="note">기억하고 싶은 이야기</label>
           <textarea id="note" name="note" rows="6" maxlength="${MAX_NOTE}" placeholder="맛, 공간, 오늘의 기분.">${esc(editing.note)}</textarea>
           <div class="field-foot" id="note-count">${editing.note.length.toLocaleString()} / ${MAX_NOTE.toLocaleString()}</div>
         </div>
         <div class="field">
-          <label for="photos"><span class="field-no" aria-hidden="true">06</span>사진 <small id="photo-count"></small></label>
+          <label for="photos">사진 <small id="photo-count"></small></label>
           <div id="photo-previews" class="photo-previews"></div>
           <label class="photo-picker" for="photos">${icon('camera')}<span>사진 추가</span><small>HEIC · JPG · PNG</small></label>
           <input id="photos" type="file" accept="image/*,.heic,.heif" multiple class="sr-only">
@@ -1006,8 +1015,8 @@ function renderSettings({ lastBackup, count, photos, registration, estimate }) {
     <section class="settings-page">
       <p class="kicker"><span>SETTINGS</span><span>${pad3(count)} CUPS</span></p>
       <div class="settings-main">
-      <h1 class="page-title">백업.</h1>
-      <p class="lead">기록은 이 기기에만 있음. 한 달에 한 번 백업.</p>
+      <h1 class="page-title">기록과 백업</h1>
+      <p class="lead">기록은 이 기기에 저장돼요. 한 달에 한 번 백업해 주세요.</p>
 
       <div class="panel backup-panel">
         <div class="backup-info"><span>LAST BACKUP<span class="sr-only"> 마지막 백업</span></span><strong id="last-backup">${lastBackup ? new Date(lastBackup).toLocaleDateString('ko-KR') : '아직 백업하지 않았어요'}</strong></div>
@@ -1052,7 +1061,7 @@ function renderSettings({ lastBackup, count, photos, registration, estimate }) {
          <p id="offline-status" class="status-line">${offline}</p>`,
       )}
       </div>
-      <footer class="colophon"><span>카페 한 잔</span><span>OFFLINE · ON-DEVICE</span><span>END.</span></footer>
+      <footer class="colophon"><span>카페 한 잔</span><span>OFFLINE · ON-DEVICE</span></footer>
     </section>`,
     'settings',
     { page: 'settings' },

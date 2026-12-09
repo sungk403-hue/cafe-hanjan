@@ -14,7 +14,7 @@ const out=name=>join(tmpdir(),name);
 const waitSaved=()=>page.getByText('✓ 이 기기에 임시 저장했어요.',{exact:true}).waitFor();
 const dump=()=>page.evaluate(async()=>{const d=await new Promise((res,rej)=>{const r=indexedDB.open('cafe-hanjan');r.onsuccess=()=>res(r.result);r.onerror=rej});const records=await new Promise(res=>{const r=d.transaction('records').objectStore('records').getAll();r.onsuccess=()=>res(r.result)});return Promise.all(records.map(async r=>({...r,photos:await Promise.all(r.photos.map(async p=>{const dim=async b=>{b=b instanceof Blob?b:new Blob([b],{type:'image/jpeg'});const i=new Image();const u=URL.createObjectURL(b);i.src=u;await i.decode();URL.revokeObjectURL(u);return [i.naturalWidth,i.naturalHeight,b.type]};return {image:await dim(p.image),thumb:await dim(p.thumbnail)};}))})));});
 try{
- await page.goto(url);await page.getByRole('heading',{name:/아직 한 잔도/}).waitFor();
+ await page.goto(url);await page.getByRole('heading',{name:/오늘의 한 잔을/}).waitFor();
  await page.getByRole('button',{name:'첫 잔 기록하기'}).click();
  await page.getByLabel('카페 이름').fill('오후의 숲');await page.getByLabel('함께한 메뉴').fill('플랫화이트');await page.getByLabel('기억하고 싶은 이야기').fill('창가에 앉아 쉬었던 오후.');await page.getByText('또 가고 싶은 곳이에요').click();await waitSaved();
  await page.locator('#photos').setInputFiles(fileURLToPath(new URL('./fixtures/rotated.jpg',import.meta.url)));await page.getByAltText('첨부 사진 1').evaluate(i=>i.decode());await waitSaved();
@@ -27,7 +27,7 @@ try{
  await page.goBack();await page.locator('.card').waitFor();
  await page.getByRole('button',{name:'설정',exact:true}).first().click();const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:/백업 내보내기/}).click()]);const backupPath=out(`cafe-backup-${engine}.json`);await download.saveAs(backupPath);const backup=JSON.parse(await readFile(backupPath,'utf8'));assert.equal(backup.records.length,1);assert.equal(backup.records[0].revisit,true);assert(backup.records[0].photos[0].image.startsWith('data:image/jpeg;base64,'));
  await page.getByText(/을 내보냈어요/).waitFor();await page.locator('#import').setInputFiles(backupPath);await page.getByText(/복원 완료 · 새 기록 0개/).waitFor();
- await page.getByRole('button',{name:'나의 기록',exact:true}).click();await page.locator('.card').click();await page.getByRole('button',{name:'기록 삭제',exact:true}).click();await page.getByRole('button',{name:'삭제하기',exact:true}).click();await page.getByRole('heading',{name:/아직 한 잔도/}).waitFor();assert.equal((await dump()).length,0);
+ await page.getByRole('button',{name:'나의 기록',exact:true}).click();await page.locator('.card').click();await page.getByRole('button',{name:'기록 삭제',exact:true}).click();await page.getByRole('button',{name:'삭제하기',exact:true}).click();await page.getByRole('heading',{name:/오늘의 한 잔을/}).waitFor();assert.equal((await dump()).length,0);
  await page.getByRole('button',{name:'설정',exact:true}).first().click();await page.locator('#import').setInputFiles(backupPath);await page.getByText(/복원 완료 · 새 기록 1개/).waitFor();await page.locator('#import').setInputFiles(backupPath);await page.getByText(/복원 완료 · 새 기록 0개/).waitFor();assert.equal((await dump()).length,1);
  // Invalid file must leave existing records intact.
  await page.locator('#import').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backup,records:[...backup.records,{id:'bad'}]}))});await page.getByText('가져오지 못했어요. 기존 기록은 변경하지 않았어요.').waitFor();assert.equal((await dump()).length,1);
