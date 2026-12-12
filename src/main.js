@@ -1,5 +1,6 @@
 import './style.css';
-import coverPhoto from './images/coffee-journal.webp';
+import coverPhoto from './images/coffee-wide.webp';
+import coverPortrait from './images/coffee-tall.webp';
 import * as db from './db.js';
 import { processPhoto } from './photos.js';
 import { exportBackup, parseBackup } from './backup.js';
@@ -33,7 +34,9 @@ const SORTS = {
 
 // Simple icons drawn on a 24px grid with one 2px stroke (shapes based on Lucide, ISC license, https://lucide.dev).
 const ICONS = {
-  journal: '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/>',
+  journal: '<rect x="5" y="3" width="15" height="18" rx="2.5"/><path d="M3 8h4m-4 4h4m-4 4h4m4-8h5"/>',
+  cup: '<path d="M3 8h14v5a7 7 0 0 1-14 0zM17 9h1.5a3.5 3.5 0 0 1 0 7h-2M7 3v1m6-1v1M3 21h15"/>',
+  store: '<path d="M4 11v10h16V11M3 8l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Zm6 13v-6h6v6"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   settings: '<path d="M4 7h9"/><path d="M19 7h1"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
@@ -49,7 +52,7 @@ const ICONS = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
   trash: '<path d="M3 6h18"/><path d="M6 6v15h12V6"/><path d="M9 6V3h6v3"/>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
-  calendar: '<rect width="18" height="17" x="3" y="4"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M16 2v4"/>',
+  calendar: '<rect width="18" height="17" x="3" y="4" rx="3"/><path d="M3 10h18M8 2v4m8-4v4m-8 9h.1m4 0h.1"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-5"/><path d="M12 8h.01"/>',
   storage: '<rect width="18" height="7" x="3" y="13"/><path d="M3 13 6 4h12l3 9"/><path d="M7 16.5h.01"/>',
@@ -58,8 +61,11 @@ const ICONS = {
 };
 const icon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 
-// Pair the wordmark with the cup mark used on the cover.
-const WORDMARK = `<span class="brand-cup" aria-hidden="true"></span><span class="wordmark">카페 한 잔</span>`;
+const WORDMARK = `<img src="./icons/icon.svg" alt="" width="36" height="36"><span class="wordmark">카페 한 잔</span>`;
+const BURST = `<svg class="burst" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true">
+  <path d="M30 0v60M0 30h60M9 9l42 42M9 51 51 9"/>
+</svg>`;
+const JOURNAL_TITLE = `<h1 class="headline" lang="en"><span>Coffee${BURST}</span> Journal</h1>`;
 
 function stars(n, cls = '') {
   const items = [1, 2, 3, 4, 5].map((i) => `<svg class="star${i <= n ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS.star}</svg>`).join('');
@@ -87,7 +93,6 @@ function weekday(s) {
   return WEEKDAYS[new Date(y, m - 1, d).getDay()];
 }
 const EN_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const EN_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 // Receipt-style date for the monospace lines, e.g. "2026.12.07 MON".
 function monoDate(s) {
   if (!isDate(s)) return s;
@@ -99,7 +104,6 @@ function longDate(s) {
   const [y, m, d] = s.split('-').map(Number);
   return `${y}년 ${m}월 ${d}일 ${weekday(s)}요일`;
 }
-const monthLabel = (key) => `${key.slice(0, 4)}.${key.slice(5, 7)} ${EN_MONTHS[Number(key.slice(5, 7)) - 1] || ''}`;
 const pad3 = (n) => String(n).padStart(3, '0');
 const recordNo = (n) => `No.${pad3(n)}`;
 
@@ -119,12 +123,12 @@ function numbering(records) {
   return { no, nth, perCafe };
 }
 
-// Small round "stamps" for a visit: revisit wish, then first / nth visit.
+// Visit badges are shared by the archive and the full record.
 function stamps(r, nums, cls = '') {
   const nth = nums.nth.get(r.id) || 1;
   const items = [];
-  if (r.revisit) items.push('<span class="stamp stamp-revisit">또 갈 곳</span>');
-  items.push(nth === 1 ? '<span class="stamp">첫 방문</span>' : `<span class="stamp"><b>${nth}</b>번째</span>`);
+  items.push(`<span class="stamp">${nth === 1 ? '첫 방문' : `${nth}번째`}</span>`);
+  if (r.revisit) items.push(`<span class="stamp stamp-revisit">${icon('heart', 'filled')}또 갈 곳</span>`);
   return `<span class="stamps ${cls}">${items.join('')}</span>`;
 }
 const cafeKey = (name) => name.trim().toLowerCase();
@@ -377,17 +381,15 @@ async function loadHome() {
   return { records, draft, overdue: Date.now() - (lastBackup || firstUse) > 30 * DAY };
 }
 
-// Receipt-style figures under the headline: all cups, cafes, this month, places to go back to.
 function statsStrip(records) {
   const month = today().slice(0, 7);
   const stats = [
-    ['모든 기록', records.length],
-    ['다녀온 카페', new Set(records.map((r) => cafeKey(r.cafe))).size],
-    ['이번 달 기록', records.filter((r) => r.date.startsWith(month)).length],
-    ['또 갈 곳', records.filter((r) => r.revisit).length],
+    ['cup', '전체 기록', records.length],
+    ['store', '다녀온 카페', new Set(records.map((r) => cafeKey(r.cafe))).size],
+    ['calendar', '이번 달', records.filter((r) => r.date.startsWith(month)).length],
+    ['heart', '또 갈 곳', records.filter((r) => r.revisit).length],
   ];
-  return `<dl class="stats">${stats.map(([label, n]) => `<div><dt>${label}</dt><dd>${n}</dd></div>`).join('')}</dl>`;
-
+  return `<dl class="stats">${stats.map(([symbol, label, n]) => `<div><dt>${icon(symbol)}${label}</dt><dd>${n}</dd></div>`).join('')}</dl>`;
 }
 
 let chipObserver = null;
@@ -418,7 +420,7 @@ function renderHome({ records, draft, overdue }) {
   const year = today().slice(0, 4);
   const chips = FILTERS.map(({ key, label, test }) => {
     const count = key === 'all' ? records.length : records.filter(test).length;
-    return `<button type="button" class="chip" data-filter="${key}" aria-pressed="${state.filter === key}">${label}<span class="chip-count">${pad3(count)}</span></button>`;
+    return `<button type="button" class="chip" data-filter="${key}" aria-pressed="${state.filter === key}">${label}<span class="chip-count">${count}</span></button>`;
   }).join('');
   const sortOptions = Object.entries(SORTS)
     .map(([key, { label }]) => `<option value="${key}"${state.sort === key ? ' selected' : ''}>${label}</option>`)
@@ -431,14 +433,14 @@ function renderHome({ records, draft, overdue }) {
   shell(
     hasRecords
       ? `<section class="archive-heading">
-          <h1 class="headline">나의 카페 기록</h1>
+          ${JOURNAL_TITLE}
           ${statsStrip(records)}
         </section>
         ${notices ? `<div class="notices">${notices}</div>` : ''}
         <div class="toolbar">
           <div class="chips-wrap" id="chips-wrap"><div class="chips" role="group" aria-label="기록 필터">${chips}</div></div>
           <div class="search-row">
-            <label class="search">${icon('search')}<input type="search" id="search" placeholder="카페, 메뉴, 이야기" aria-label="기록 검색" value="${esc(state.term)}" enterkeyhint="search"></label>
+            <label class="search">${icon('search')}<input type="search" id="search" placeholder="카페, 메뉴, 메모" aria-label="기록 검색" value="${esc(state.term)}" enterkeyhint="search"></label>
             <label class="sort"><span class="sr-only">정렬</span><select id="sort" aria-label="기록 정렬">${sortOptions}</select>${icon('chevron')}</label>
           </div>
         </div>
@@ -526,11 +528,13 @@ function renderCards() {
     const none = state.records.length === 0;
     container.innerHTML = none
       ? `<div class="journal-cover">
-          <div class="cover-photo"><img src="${coverPhoto}" alt="" fetchpriority="high" width="1400" height="933"></div>
+          <picture>
+            <source media="(max-width: 639px)" srcset="${coverPortrait}">
+            <img src="${coverPhoto}" alt="" fetchpriority="high" width="1860" height="846">
+          </picture>
           <div class="cover-type">
-            <p class="cover-label" lang="en">CAFÉ JOURNAL</p>
-            <h1 class="headline">오늘의 한 잔을<br>기록해요.</h1>
-            <p class="cover-description">다녀온 카페와 마신 커피를<br>사진과 글로 남겨보세요.</p>
+            ${JOURNAL_TITLE}
+            <p class="cover-description">오늘의 한 잔을 <br>사진과 글로 남겨보세요.</p>
             <button class="primary" id="new-record" type="button">${icon('plus')}첫 잔 기록하기</button>
           </div>
         </div>
@@ -568,7 +572,7 @@ function renderCards() {
     .map(({ key, items }) => {
       const lead = items.find((r) => r.photos.length);
       const cards = items.map((r) => cardHtml(r, nums, r === lead)).join('');
-      const heading = key ? `<h2 class="month-label"><span>${monthLabel(key)}</span><span>${pad3(items.length)} CUPS</span></h2>` : '';
+      const heading = key ? `<h2 class="month-label">${Number(key.slice(5))}월 <small>${key.slice(0, 4)}</small><span>${items.length}잔</span></h2>` : '';
       return `<section class="month">${heading}<div class="grid">${cards}</div></section>`;
     })
     .join('');
@@ -720,9 +724,8 @@ function renderEditor(record, savedDraft) {
   shell(
     `<div class="page-top"><button class="back" id="editor-back" type="button" aria-label="${isEdit ? '기록으로 돌아가기' : '나의 기록으로 돌아가기'}">${icon('back')}${isEdit ? '기록으로 돌아가기' : '나의 기록'}</button></div>
     <section class="editor">
-      <p class="kicker"><span>${isEdit ? 'EDIT' : 'NEW CUP'}</span><span>${today().replaceAll('-', '.')}</span></p>
-      <h1 class="page-title">${isEdit ? '고쳐 쓰기.' : '오늘의 한 잔'}</h1>
-      <p class="status-line" id="draft-status" role="status">쓰는 동안 이 기기에 자동 임시 저장.</p>
+      <h1 class="page-title">${isEdit ? '고쳐 쓰기' : '오늘의 한 잔'}${BURST}</h1>
+      <p class="status-line" id="draft-status" role="status">작성 중인 내용은 이 기기에 자동 저장돼요.</p>
       <form id="record-form">
         <div class="field">
           <label for="cafe">카페 이름 <span class="required" aria-hidden="true">*</span></label>
@@ -759,7 +762,7 @@ function renderEditor(record, savedDraft) {
         <label class="toggle">
           <input type="checkbox" id="revisit" name="revisit"${editing.revisit ? ' checked' : ''}>
           <span class="toggle-track" aria-hidden="true"></span>
-          <span class="toggle-label"><span class="stamp stamp-revisit" aria-hidden="true">또 갈 곳</span>또 가고 싶은 곳이에요</span>
+          <span class="toggle-label">${icon('heart')}또 가고 싶은 곳이에요</span>
         </label>
         <div class="save-bar">
           <div class="save-bar-inner">
@@ -1013,10 +1016,9 @@ function renderSettings({ lastBackup, count, photos, registration, estimate }) {
   shell(
     `<div class="page-top"><button class="back" id="settings-back" type="button" aria-label="나의 기록으로 돌아가기">${icon('back')}나의 기록</button></div>
     <section class="settings-page">
-      <p class="kicker"><span>SETTINGS</span><span>${pad3(count)} CUPS</span></p>
       <div class="settings-main">
-      <h1 class="page-title">기록과 백업</h1>
-      <p class="lead">기록은 이 기기에 저장돼요. 한 달에 한 번 백업해 주세요.</p>
+      <h1 class="page-title">기록과 백업${BURST}</h1>
+      <p class="lead">기록은 이 기기에만 저장되며 PC와 동기화되지 않아요.<br>한 달에 한 번 백업해 주세요.</p>
 
       <div class="panel backup-panel">
         <div class="backup-info"><span>LAST BACKUP<span class="sr-only"> 마지막 백업</span></span><strong id="last-backup">${lastBackup ? new Date(lastBackup).toLocaleDateString('ko-KR') : '아직 백업하지 않았어요'}</strong></div>
